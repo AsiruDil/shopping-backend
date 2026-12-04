@@ -41,7 +41,7 @@ export async function loginUser(req,res){
        const user = await User.findOne({
             email : req.body.email
        })
-       console.log(user)
+       
 
        if(user == null){
             res.status(404).json({
