@@ -154,3 +154,163 @@ export async function getProductById(req,res){
     }
 }
 
+export async function getProductWithPageNumber(req,res){
+    try{
+        
+        const pageNumberInString = req.params.pageNumber || "1"
+
+        const pageSize = 5
+        const pageNumber = parseInt(pageNumberInString) //12
+        if(isAdmin(req)){
+        const productCount=await Product.countDocuments();
+        const totalPages = Math.ceil(productCount / pageSize)
+         const products = await Product.find().sort({ productId : 1 }).skip( (pageNumber -1) * pageSize ).limit(pageSize)
+
+            res.status(200).json({
+                products : products,
+                totalPages : totalPages,
+                total : productCount
+            })
+        }else{
+        const pageSize = 24
+        const productCount=await Product.countDocuments({isAvailable:true});
+        const totalPages = Math.ceil(productCount / pageSize)
+         const products = await Product.find({isAvailable:true}).sort({ productId : 1 }).skip( (pageNumber -1) * pageSize ).limit(pageSize)
+
+            res.status(200).json({
+                products : products,
+                totalPages : totalPages,
+                total : productCount
+            })
+            
+        }
+       
+        
+
+      
+
+       
+
+    }catch(error){
+        console.log(error)
+        res.status(500).json({
+            message : "Error fetching orders"
+        })
+    }
+}
+
+export async function getBestSelling(req,res){
+    try{
+
+        const products =await Product.find({isAvailable:true}).limit(6);
+        res.json(products)
+
+    }catch(error){
+           res.status(500).json({
+            message: "Error fetching products",
+        });
+    }
+}
+
+export async function getFlashDeals(req,res){
+    try{
+
+        const products =await Product.find({isAvailable:true}).limit(6);
+        res.json(products)
+
+    }catch(error){
+           res.status(500).json({
+            message: "Error fetching products",
+        });
+    }
+}
+
+
+export async function getRelatedProducts(req,res){
+    try{
+
+        const products =await Product.find({isAvailable:true}).limit(4);
+        res.json(products)
+
+    }catch(error){
+           res.status(500).json({
+            message: "Error fetching products",
+        });
+    }
+}
+
+export async function searchProducts(req, res) {
+    try {
+        const query = req.params.query;
+
+        // Pagination
+        const pageNumberInString = req.params.pageNumber || "1";
+        const pageSize = 5;
+        const pageNumber = parseInt(pageNumberInString);
+
+        // Search condition
+        const searchCondition = {
+            $or: [
+                { name: { $regex: query, $options: "i" } },
+                { description: { $regex: query, $options: "i" } },
+                {
+                    altNames: {
+                        $elemMatch: { $regex: query, $options: "i" }
+                    }
+                }
+            ]
+        };
+
+        // Count only searched products
+        const productCount = await Product.countDocuments(searchCondition);
+
+        const totalPages = Math.ceil(productCount / pageSize);
+
+        // Get searched products with pagination
+        const products = await Product.find(searchCondition)
+            .sort({ productId: 1 })
+            .skip((pageNumber - 1) * pageSize)
+            .limit(pageSize);
+
+        res.status(200).json({
+            products: products,
+            totalPages: totalPages,
+            total: productCount
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: "Error searching products",
+        });
+    }
+}
+
+
+export async function getProductWithPageNumberAndCatetogy(req,res){
+    try{
+        const category=req.params.category;
+        const pageNumberInString = req.params.pageNumber || "1"
+
+        const pageNumber = parseInt(pageNumberInString) //12
+        
+        const pageSize = 24
+        const productCount=await Product.countDocuments({isAvailable:true, category:category});
+        const totalPages = Math.ceil(productCount / pageSize)
+         const products = await Product.find({isAvailable:true,
+            category:category
+         }).sort({ productId : 1 }).skip( (pageNumber -1) * pageSize ).limit(pageSize)
+
+            res.status(200).json({
+                products : products,
+                totalPages : totalPages,
+                total : productCount
+            })
+              
+
+    }catch(error){
+        console.log(error)
+        res.status(500).json({
+            message : "Error fetching orders"
+        })
+    }
+}
