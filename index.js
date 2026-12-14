@@ -6,6 +6,9 @@ import userRouter from "./Routers/userRouter.js";
 import authenticateUser from "./middlewares/authentication.js";
 import productRouter from "./Routers/productRouter.js";
 import orderRouter from "./Routers/orderRouter.js";
+import reviewRouter from "./Routers/reviewRouter.js";
+
+
 
 dotenv.config()
 let app=express();
@@ -24,6 +27,7 @@ app.use(authenticateUser);
 app.use("/api/users",userRouter);
 app.use("/api/products",productRouter);
 app.use("/api/orders",orderRouter);
+app.use("/api/reviews",reviewRouter)
 
 app.listen(3000,()=>{
     console.log("Server running on port 3000")

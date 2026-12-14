@@ -1,5 +1,7 @@
 import Order from "../models/order.js"
 import Product from "../models/product.js"
+import User from "../models/user.js"
+import { isAdmin } from "./userController.js"
 
 export default async function createOrder(req,res){
 
@@ -206,4 +208,41 @@ export async function updateOrderStatusAndNotes(req,res){
         })
     }
     
+}
+
+export async function getOverview(req, res) {
+	if (!isAdmin(req)) {
+		res.status(403).json({ message: "Access denied. Admins only." });
+		return;
+	}
+
+	try {
+		const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+
+		const deliveredOrders = await Order.find({
+			status: { $in: ["delivered", "Delivered"] },
+			date: { $gte: thirtyDaysAgo },
+		});
+
+		let revenue = 0;
+		for (let i = 0; i < deliveredOrders.length; i++) {
+			revenue += deliveredOrders[i].total;
+		}
+
+		const totalOrders = await Order.countDocuments();
+		const totalProducts = await Product.countDocuments();
+		const activeUsers = await User.countDocuments({ isBlocked: false });
+		const recentOrders = await Order.find().sort({ date: -1 }).limit(6);
+
+		res.status(200).json({
+			revenue: revenue,
+			totalOrders: totalOrders,
+			totalProducts: totalProducts,
+			activeUsers: activeUsers,
+			recentOrders: recentOrders,
+		});
+	} catch (error) {
+		console.log(error);
+		res.status(500).json({ message: "cannot get overview" });
+	}
 }

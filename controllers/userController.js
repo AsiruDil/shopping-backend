@@ -97,6 +97,59 @@ export async function getUserData(req,res){
         res.json(req.user)
     }
 }
+export async function getAllUsers(req, res) {
+	if (!isAdmin(req)) {
+		res.status(403).json({ message: "Access denied. Admins only." });
+		return;
+	}
+
+	try {
+		const pageSize = parseInt(req.params.pageSize) || 10;
+		const pageNumber = parseInt(req.params.pageNumber) || 1;
+
+		const total = await User.countDocuments();
+		const totalPages = Math.ceil(total / pageSize);
+
+		const users = await User.find()
+			.select("email firstName lastName isBlocked isEmailVerified")
+			.skip((pageNumber - 1) * pageSize)
+			.limit(pageSize);
+
+		res.status(200).json({
+			users: users,
+			totalPages: totalPages,
+			total: total,
+		});
+	} catch (error) {
+		res.status(500).json({ message: "cannot get users" });
+	}
+}
+
+export async function updateUserState(req,res){
+     if (!isAdmin(req)) {
+            res.status(403).json({
+                message: "Access denied. Admins only.",
+            });
+            return;
+        }
+    try{
+
+        await User.findOneAndUpdate(
+                { email : req.body.email },
+                { firstName : req.body.firstName, lastName : req.body.lastName,isBlocked:req.body.isBlocked}
+            )
+
+        res.status(200).json({
+            message:"user state update successfuly"
+        })
+
+    }catch(error){
+        res.status(500).json({
+            message:"cannot update user state"
+        })
+    }
+    
+}
 
 
 export async function updateUserData(req,res){
@@ -118,7 +171,7 @@ export async function updateUserData(req,res){
 
             const updatedUser = await User.findOne({ email : req.user.email })
 
-            console.log(updatedUser)
+            
 
             const token = jwt.sign(
                 {
