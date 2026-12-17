@@ -1,37 +1,65 @@
 import Review from "../models/review.js"
 import { isAdmin } from "./userController.js"
 
-export async function createReview(req,res){
-     if(req.user == null){
-        res.status(401).json({
-            message : "Unauthorized"
+export async function createReview(req, res) {
+    if (req.user == null) {
+        return res.status(401).json({
+            message: "Unauthorized"
+        });
+    }
+
+    try {
+        const { productId, rating, message } = req.body;
+
+        // Get AI prediction
+      
+const aiResponse = await fetch(
+    "http://127.0.0.1:5000/predict-text",
+    {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            text: message
         })
-    }else{
-        try{
+    }
+);
+
+if (!aiResponse.ok) {
+    throw new Error("AI prediction failed");
+}
+
+const aiResult = await aiResponse.json();
 
 
-            const newReview=new Review({
-                email:req.user.email,
-                productId:req.body.productId,
-                rating:Number(req.body.rating),
-                message:req.body.message,
+        // Save review with AI result
+        const newReview = new Review({
+            email: req.user.email,
+            productId: productId,
+            rating: Number(rating),
+            message: message,
 
-            })
+            status: aiResult.sentiment,
+            
+        });
 
-            await newReview.save()
+        await newReview.save();
 
-            res.status(200).json({
-                message:"review created successfuly"
-            })
+        return res.status(200).json({
+            message: "Review created successfully",
+            review: newReview
+        });
 
-        }catch(error){
-            res.status(500).json({
-                message:"error creating review",
-                error:error
-            })
-        }
+    } catch (error) {
+        console.error(error);
+
+        return res.status(500).json({
+            message: "Error creating review"
+        });
     }
 }
+
 
 
 export async function getAllReviews(req, res) {
@@ -82,4 +110,52 @@ export async function getReviewsByProductId(req, res) {
 	} catch (error) {
 		res.status(500).json({ message: "cannot get reviews" });
 	}
+}
+export async function updateReview(req, res) {
+    if (req.user == null) {
+        return res.status(401).json({
+            message: "Unauthorized"
+        });
+    }
+
+    try {
+        const { id } = req.params;
+        const { status, isAvailable } = req.body;
+
+        // Validate status
+        if (status && !["GOOD", "BAD", "NEUTRAL"].includes(status)) {
+            return res.status(400).json({
+                message: "Invalid review status"
+            });
+        }
+
+        const updatedReview = await Review.findByIdAndUpdate(
+            id,
+            {
+                status,
+                isAvailable
+            },
+            {
+                new: true,
+                runValidators: true
+            }
+        );
+
+        if (!updatedReview) {
+            return res.status(404).json({
+                message: "Review not found"
+            });
+        }
+
+        return res.status(200).json({
+            message: "Review updated successfully",
+            review: updatedReview
+        });
+
+    } catch (error) {
+        return res.status(500).json({
+            message: "Error updating review",
+            error: error.message
+        });
+    }
 }

@@ -25,7 +25,8 @@ const reviewSchema=new mongoose.Schema({
     },
     status:{
         type:String,
-        default:"Good"
+        enum: ["GOOD", "BAD", "NEUTRAL"],
+        default: "NEUTRAL"
     }
 
 },
