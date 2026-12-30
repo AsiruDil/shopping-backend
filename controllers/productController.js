@@ -1,5 +1,6 @@
 import Product from "../models/product.js";
 import { isAdmin } from "../controllers/userController.js"
+import Order from "../models/order.js";
 
 export async function createProduct(req, res) {
 	if (!isAdmin(req)) {
@@ -51,7 +52,7 @@ export async function getAllProducts(req, res) {
     
 	try {
 		if (isAdmin(req)) {
-			const products = await Product.find();
+			const products = await Product.find().sort({ createdAt: -1  });
 
 			res.json(products);
 		}else {
@@ -164,7 +165,7 @@ export async function getProductWithPageNumber(req,res){
         if(isAdmin(req)){
         const productCount=await Product.countDocuments();
         const totalPages = Math.ceil(productCount / pageSize)
-         const products = await Product.find().sort({ productId : 1 }).skip( (pageNumber -1) * pageSize ).limit(pageSize)
+         const products = await Product.find().sort({  createdAt: -1  }).skip( (pageNumber -1) * pageSize ).limit(pageSize)
 
             res.status(200).json({
                 products : products,
@@ -199,15 +200,64 @@ export async function getProductWithPageNumber(req,res){
     }
 }
 
-export async function getBestSelling(req,res){
-    try{
+export async function getBestSelling(req, res) {
+    try {
 
-        const products =await Product.find({isAvailable:true}).limit(6);
-        res.json(products)
+        const products = await Order.aggregate([
+            {
+                $match: {
+                    status: { $ne: "Cancelled" }
+                }
+            },
+            {
+                $unwind: "$items"
+            },
+            {
+                $group: {
+                    _id: "$items.product.productId",
+                    totalSold: {
+                        $sum: "$items.quantity"
+                    }
+                }
+            },
+            {
+                $sort: {
+                    totalSold: -1
+                }
+            },
+            {
+                $lookup: {
+                    from: "products",
+                    localField: "_id",
+                    foreignField: "productId",
+                    as: "product"
+                }
+            },
+            {
+                $unwind: "$product"
+            },
+            {
+                $match: {
+                    "product.isAvailable": true
+                }
+            },
+            {
+                $limit: 6
+            },
+            {
+                $replaceRoot: {
+                    newRoot: "$product"
+                }
+            }
+        ]);
 
-    }catch(error){
-           res.status(500).json({
-            message: "Error fetching products",
+        res.json(products);
+
+    } catch (error) {
+        console.log(error);
+
+        res.status(500).json({
+            message: "Error fetching best selling products"
         });
     }
 }
@@ -215,7 +265,11 @@ export async function getBestSelling(req,res){
 export async function getFlashDeals(req,res){
     try{
 
-        const products =await Product.find({isAvailable:true}).limit(6);
+        const products =await Product.find({isAvailable:true,
+            $expr:{
+                $lt:["$price", "$labelledPrice"]
+            }
+        }).sort({ createdAt: -1 }).limit(6);
         res.json(products)
 
     }catch(error){

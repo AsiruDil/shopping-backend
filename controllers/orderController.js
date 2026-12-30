@@ -22,7 +22,7 @@ export default async function createOrder(req,res){
         firstName : user.firstName,
         lastName : user.lastName,
         addressLineOne : req.body.addressLineOne,
-        adressLineTwo : req.body.adressLineTwo,
+        adressLineTwo : req.body.addressLineTwo,
         city : req.body.city,
         state : req.body.state,
         postalCode : req.body.postalCode,
@@ -103,7 +103,7 @@ export default async function createOrder(req,res){
         //     )
         // }
 
-        console.log(result)
+        
 
         res.status(201).json({
             message : "Order placed successfully"
